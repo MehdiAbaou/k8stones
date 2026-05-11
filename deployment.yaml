@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minecraft-server
+  labels:
+    app: minecraft
+    component: server
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: minecraft
+      component: server
+  template:
+    metadata:
+      labels:
+        app: minecraft
+        component: server
+    spec:
+      containers:
+      - name: minecraft
+        image: itzg/minecraft-server:latest
+        ports:
+        - containerPort: 25565
+          name: minecraft
+        env:
+        # EULA must be accepted
+        - name: EULA
+          value: "TRUE"
+        # Server type (VANILLA, PAPER, FORGE, etc.)
+        - name: TYPE
+          value: "PAPER"
+        # Minecraft version
+        - name: VERSION
+          value: "1.20.4"
+        # Server properties
+        - name: DIFFICULTY
+          value: "easy"
+        - name: GAMEMODE
+          value: "survival"
+        - name: MAX_PLAYERS
+          value: "20"
+        - name: MOTD
+          value: "Welcome to our Kubernetes Minecraft Server"
+        # Memory allocation (adjust for your cluster)
+        - name: MEMORY
+          value: "1G"
+        # Online mode (true for premium accounts, false for offline/cracked)
+        - name: ONLINE_MODE
+          value: "false"
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "500m"
+          limits:
+            memory: "4Gi"
+            cpu: "2000m"
+        volumeMounts:
+        - name: minecraft-data
+          mountPath: /data
+      volumes:
+      - name: minecraft-data
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minecraft-service
+  labels:
+    app: minecraft
+spec:
+  type: NodePort
+  ports:
+  - port: 25565
+    targetPort: 25565
+    nodePort: 30000
+    protocol: TCP
+    name: minecraft
+  selector:
+    app: minecraft
+    component: server
